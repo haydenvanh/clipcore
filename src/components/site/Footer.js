@@ -20,10 +20,11 @@ export default function Footer() {
           </ul>
         </div>
         <div className="space-y-3 text-sm">
-          <p className="font-medium">Legal</p>
+          <p className="font-medium">Legal &amp; help</p>
           <ul className="space-y-2 text-secondary-text">
             <li><Link href="/terms" className="hover:text-primary-text">Terms of Service</Link></li>
             <li><Link href="/privacy" className="hover:text-primary-text">Privacy Policy</Link></li>
+            <li><a href="mailto:support@useclipcore.com" className="hover:text-primary-text">support@useclipcore.com</a></li>
           </ul>
         </div>
       </div>

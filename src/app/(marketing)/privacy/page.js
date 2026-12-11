@@ -3,7 +3,7 @@ import LegalPage from "@/components/legal/LegalPage";
 export const metadata = { title: "Privacy Policy" };
 
 export default function PrivacyPage() {
-  const email = process.env.SUPPORT_EMAIL;
+  const email = process.env.SUPPORT_EMAIL || "support@useclipcore.com";
   return (
     <LegalPage title="Privacy Policy" updated="October 12, 2026">
       <p>This policy explains what ClipCore collects, why, and who it&apos;s shared with.</p>
