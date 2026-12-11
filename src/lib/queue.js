@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { signalWork } from "../../worker/lib/wake.js";
 
 /**
  * Postgres-backed work queue.
@@ -42,6 +43,9 @@ export const Queue = {
    * hold and its job are committed together or not at all.
    */
   async enqueue({ type, payload, priority = 0, maxAttempts = 3, refType, refId, runAfter }, tx = prisma) {
+    // May run before a surrounding transaction commits; the worker stays awake
+    // for minutes after a signal, so it still sees the row.
+    signalWork();
     return tx.job.create({
       data: {
         type,

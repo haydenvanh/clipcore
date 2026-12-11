@@ -80,11 +80,17 @@ export default function UploadButton({ onUploaded, onLimit, disabled }) {
         type="button"
         disabled={disabled}
         onClick={() => input.current?.click()}
-        className="focus-ring inline-flex items-center gap-2 rounded-full border border-dashed border-divider px-4 py-2 text-sm text-secondary-text hover:text-primary-text hover:border-white/30 transition-colors disabled:opacity-50 cursor-pointer"
+        onDragOver={(event) => event.preventDefault()}
+        onDrop={(event) => {
+          event.preventDefault();
+          upload(event.dataTransfer.files?.[0]);
+        }}
+        className="focus-ring flex w-full flex-col items-center gap-2 rounded-2xl border border-dashed border-white/20 bg-white/[0.03] px-4 py-8 hover:border-white/40 hover:bg-white/[0.06] transition-colors disabled:opacity-50 cursor-pointer"
       >
-        <FiUploadCloud aria-hidden /> Or upload a video file
+        <FiUploadCloud className="text-2xl" aria-hidden />
+        <span className="text-base font-semibold">Upload a video</span>
+        <span className="text-xs text-secondary-text">Click or drop a file · MP4, MOV, MKV, WebM, AVI · up to 2 GB</span>
       </button>
-      <span className="ml-3 text-xs text-secondary-text">MP4, MOV, MKV, WebM · up to 2 GB</span>
       {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
     </div>
   );

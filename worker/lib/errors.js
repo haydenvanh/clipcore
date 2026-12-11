@@ -29,7 +29,7 @@ const YTDLP_PERMANENT = [
   // YouTube refusing the server's IP address, not anything about the video.
   // Retrying minutes later rarely helps; fail fast with a message a customer
   // can act on (the fix on our side is YTDLP_PROXY — see DEPLOY.md).
-  [/not a bot/i, "YouTube is temporarily blocking downloads from our servers. Please try again a little later."],
+  [/not a bot/i, "YouTube isn't letting us download this video right now. Upload the video file instead and we'll clip it straight away."],
 ];
 
 export function classifyDownloadError(error) {

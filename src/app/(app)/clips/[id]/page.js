@@ -41,7 +41,7 @@ export default function ClipPage({ params }) {
   const primary = renders?.[0];
 
   return (
-    <div className="space-y-6">
+    <div className="max-w-6xl mx-auto w-full px-5 sm:px-6 py-8 space-y-6">
       <Link
         href={clip.videoId ? `/videos/${clip.videoId}` : "/"}
         className="inline-flex items-center gap-1.5 text-xs font-semibold text-secondary-text hover:text-primary-text transition-colors"
@@ -74,7 +74,7 @@ export default function ClipPage({ params }) {
             {primary?.downloadUrl && (
               <a
                 href={primary.downloadUrl}
-                className="inline-flex items-center gap-2 rounded-full bg-primary hover:bg-primary-hover px-5 py-2.5 text-xs font-bold text-white transition-colors"
+                className="btn btn-primary focus-ring px-5 py-2.5 text-xs"
               >
                 <FiDownload className="text-sm" /> Download clip
               </a>

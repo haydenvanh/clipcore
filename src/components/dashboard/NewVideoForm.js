@@ -66,8 +66,19 @@ export default function NewVideoForm({ onStarted, initialUrl }) {
 
   return (
     <form onSubmit={submit} className="panel p-5 sm:p-6">
-      <label htmlFor="source-url" className="block text-sm font-medium text-primary-text mb-3">
-        Paste a YouTube link
+      <div>
+        <UploadButton
+          disabled={busy}
+          onLimit={setLimitError}
+          onUploaded={(videoId) => {
+            onStarted?.(videoId);
+            router.push(`/videos/${videoId}`);
+          }}
+        />
+      </div>
+
+      <label htmlFor="source-url" className="block text-sm text-secondary-text mt-6 mb-3">
+        Or try a YouTube link <span className="text-xs">(YouTube sometimes blocks these)</span>
       </label>
 
       <div className="flex flex-col sm:flex-row gap-3">
@@ -76,7 +87,6 @@ export default function NewVideoForm({ onStarted, initialUrl }) {
           type="url"
           inputMode="url"
           autoComplete="off"
-          autoFocus
           value={url}
           onChange={(e) => setUrl(e.target.value)}
           placeholder="https://www.youtube.com/watch?v=…"
@@ -100,17 +110,6 @@ export default function NewVideoForm({ onStarted, initialUrl }) {
         </button>
       </div>
 
-      <div className="mt-4">
-        <UploadButton
-          disabled={busy}
-          onLimit={setLimitError}
-          onUploaded={(videoId) => {
-            onStarted?.(videoId);
-            router.push(`/videos/${videoId}`);
-          }}
-        />
-      </div>
-
       {limitError ? (
         <div role="alert" className="mt-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-100">
           <span>{limitError.message}</span>
@@ -120,7 +119,7 @@ export default function NewVideoForm({ onStarted, initialUrl }) {
         </div>
       ) : (
         <p className="mt-3 text-xs text-secondary-text">
-          Downloads the video, transcribes it, picks the strongest moments, and renders each as a
+          ClipCore transcribes your video, picks the strongest moments, and renders each as a
           vertical clip with captions burned in.
         </p>
       )}

@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useState } from "react";
+import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
@@ -17,8 +17,8 @@ function ScoreBadge({ score }) {
     : score >= 60 ? "text-amber-400 border-amber-400/30 bg-amber-400/10"
     : "text-secondary-text border-divider bg-bg-page";
   return (
-    <span className={`rounded border px-1.5 py-0.5 text-[11px] font-medium tabular-nums ${tone}`}>
-      {Math.round(score)}
+    <span title="Clip score out of 100, estimated from the transcript: hooks, reactions, emotion, pace" className={`shrink-0 rounded border px-1.5 py-0.5 text-[11px] font-medium tabular-nums ${tone}`}>
+      {Math.round(score)}/100
     </span>
   );
 }
@@ -72,7 +72,7 @@ function ClipCard({ clip, index }) {
           {ready ? (
             <a
               href={clip.downloadUrl}
-              className="focus-ring flex-1 inline-flex items-center justify-center gap-1.5 rounded-md bg-primary hover:bg-primary-hover px-3 py-2 text-xs font-medium text-white transition-colors"
+              className="btn btn-primary focus-ring flex-1 px-3 py-2 text-xs"
             >
               <FiDownload /> Download
             </a>
@@ -81,7 +81,7 @@ function ClipCard({ clip, index }) {
           )}
           <Link
             href={`/clips/${clip.id}`}
-            className="focus-ring inline-flex items-center justify-center rounded-md border border-divider hover:bg-bg-card-hover px-3 py-2 text-xs text-secondary-text transition-colors"
+            className="btn btn-secondary focus-ring px-3 py-2 text-xs"
           >
             Details
           </Link>
@@ -104,6 +104,22 @@ export default function VideoPage({ params }) {
     pollWhile: (v) =>
       isWorking(v?.status) || (v?.clips ?? []).some((c) => c.status !== "COMPLETED" && c.status !== "FAILED"),
   });
+
+  useEffect(() => {
+    if (video?.title) document.title = `${video.title} · ClipCore`;
+  }, [video?.title]);
+
+  // One at a time, spaced out: browsers drop downloads started all at once.
+  const downloadAll = async () => {
+    setBusy("download");
+    for (const clip of video.clips.filter((c) => c.status === "COMPLETED" && c.downloadUrl)) {
+      const link = document.createElement("a");
+      link.href = clip.downloadUrl;
+      link.click();
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+    }
+    setBusy(null);
+  };
 
   const retry = async () => {
     setBusy("retry");
@@ -262,6 +278,9 @@ export default function VideoPage({ params }) {
           <p className="mt-2 text-sm text-secondary-text whitespace-pre-wrap break-words">
             {video.error || "Unknown error."}
           </p>
+          {/upload/i.test(video.error || "") && (
+            <Link href="/dashboard" className="btn btn-primary focus-ring mt-4 px-5 py-2.5 text-sm">Upload the video instead</Link>
+          )}
         </section>
       )}
 
@@ -271,7 +290,14 @@ export default function VideoPage({ params }) {
             <h2 className="text-sm font-medium">
               {video.clips.length} clip{video.clips.length === 1 ? "" : "s"}
             </h2>
-            <span className="text-xs text-secondary-text">Best first · 9:16 · captions burned in</span>
+            <div className="flex items-center gap-3">
+              <span className="hidden sm:inline text-xs text-secondary-text">Best first · 9:16 · captions burned in</span>
+              {video.clips.length > 1 && (
+                <button type="button" onClick={downloadAll} disabled={busy !== null} className="btn btn-secondary focus-ring px-4 py-2 text-xs">
+                  {busy === "download" ? <FiLoader className="animate-spin" /> : <FiDownload />} Download all
+                </button>
+              )}
+            </div>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {video.clips.map((clip, index) => (

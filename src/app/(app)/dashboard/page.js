@@ -20,7 +20,7 @@ export default async function DashboardPage({ searchParams }) {
     <div className="max-w-3xl mx-auto w-full px-5 sm:px-6 py-10 space-y-8">
       <div className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight">{firstName ? `Welcome back, ${firstName}` : "Your videos"}</h1>
-        <p className="text-sm text-secondary-text">Paste a link and ClipCore does the rest.</p>
+        <p className="text-sm text-secondary-text">Upload a video and ClipCore does the rest.</p>
       </div>
       <UsageMeter usage={usage} compact />
       <Studio initialUrl={typeof url === "string" ? url : undefined} />

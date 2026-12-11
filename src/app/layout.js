@@ -8,7 +8,7 @@ export const metadata = {
   metadataBase: new URL(process.env.NEXTAUTH_URL || "http://localhost:3000"),
   title: { default: "ClipCore — Turn long videos into viral clips", template: "%s · ClipCore" },
   description:
-    "Paste a YouTube link. ClipCore finds the best moments and turns them into vertical clips with animated captions — ready for TikTok, Shorts, and Reels.",
+    "Upload a long video. ClipCore finds the best moments and turns them into vertical clips with animated captions — ready for TikTok, Shorts, and Reels.",
   openGraph: { type: "website", siteName: "ClipCore" },
   twitter: { card: "summary_large_image" },
 };

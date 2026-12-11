@@ -240,3 +240,36 @@ describe("helpers", () => {
     expect(title).not.toMatch(/\s…$/);
   });
 });
+
+describe("hooks — the opening decides", () => {
+  const hooks = () => import("../worker/lib/hooks.js");
+
+  it("rates a hook above small talk", async () => {
+    const { openingScore } = await hooks();
+    const strong = openingScore(speak(["Here's the thing nobody tells you about making money."]));
+    const weak = openingScore(speak(["I mean it was kind of like you know whatever."]));
+    expect(strong).toBeGreaterThan(weak + 0.3);
+  });
+
+  it("drops leading filler but never the whole sentence", async () => {
+    const { trimFiller } = await hooks();
+    expect(trimFiller(speak(["Yeah, so, um, the truth is nobody cares."])).map((w) => w.w)[0]).toBe("the");
+    expect(trimFiller(speak(["Yeah."]))).toHaveLength(1);
+  });
+
+  it("starts the clip on the hook rather than the chatter around it", () => {
+    const chat = Array.from({ length: 12 }, (_, i) => `It was sort of fine I guess on day ${i}.`);
+    const hook = ["Here's the thing nobody tells you about losing a million dollars.", "I quit my job and lost everything in three days.", "That's why I never invest alone."];
+    const words = speak([...chat, ...hook, ...chat]);
+    const [best] = selectMomentsLocally(words, { videoDuration: words.at(-1).end, targetCount: 1 });
+    expect(best.hook).toMatch(/^Here's the thing/);
+  });
+
+  it("avoids sponsor reads", () => {
+    const ad = ["Here's the secret nobody tells you, use code SAVE for 20 percent off.", "This show is brought to you by the best sponsor ever."];
+    const talk = Array.from({ length: 10 }, (_, i) => `The bridge collapsed in stage ${i} because engineers ignored the warning.`);
+    const words = speak([...ad, ...ad, ...talk]);
+    const [best] = selectMomentsLocally(words, { videoDuration: words.at(-1).end, targetCount: 1 });
+    expect(best.hook).not.toMatch(/code/);
+  });
+});

@@ -24,7 +24,7 @@ export default async function LandingPage() {
             1 long video. 10 viral clips. Captions included.
           </h1>
           <p className="mx-auto mt-6 max-w-2xl text-lg sm:text-xl text-secondary-text">
-            Paste a YouTube link. ClipCore finds the best moments and turns them into vertical clips with animated captions — ready for TikTok, Shorts, and Reels.
+            Upload your video. ClipCore finds the best moments and turns them into vertical clips with animated captions — ready for TikTok, Shorts, and Reels.
           </p>
           <div className="mt-10">
             <LinkForm signedIn={Boolean(session)} />
@@ -54,7 +54,7 @@ export default async function LandingPage() {
 
       <section className="mx-auto w-full max-w-6xl px-5 sm:px-6 pb-28">
         <div className="rounded-[32px] border border-white/10 bg-gradient-to-b from-white/[0.07] to-white/[0.02] px-6 py-16 text-center space-y-8">
-          <h2 className="text-3xl sm:text-5xl font-semibold">Your next 10 clips are one link away.</h2>
+          <h2 className="text-3xl sm:text-5xl font-semibold">Your next 10 clips are one upload away.</h2>
           <LinkForm signedIn={Boolean(session)} size="md" />
         </div>
       </section>

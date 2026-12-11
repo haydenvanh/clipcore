@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { prisma, disconnect } from "./lib/db.js";
 import { extract, transcribeStep, analyze, render } from "./steps/pipeline.js";
 import { sweepOldSources } from "./lib/cleanup.js";
+import { lastSignal, shouldPoll, ACTIVE_WINDOW_MS } from "./lib/wake.js";
 
 /**
  * The worker loop.
@@ -17,6 +18,8 @@ const WORKER_ID = `worker-${randomUUID().slice(0, 8)}`;
 const CONCURRENCY = Number(process.env.WORKER_CONCURRENCY || 2);
 const POLL_INTERVAL_MS = Number(process.env.WORKER_POLL_MS || 2000);
 const REAP_INTERVAL_MS = 60_000;
+/** Delete originals past the retry window, so the disk doesn't fill. */
+const SWEEP_INTERVAL_MS = 60 * 60 * 1000;
 // A running job refreshes its lock every HEARTBEAT_MS, so a lock older than
 // LOCK_TIMEOUT_MS means the worker holding it died — however long the job
 // itself takes (transcribing a long video locally can run for many minutes).
@@ -26,6 +29,13 @@ const BACKOFF_SECONDS = [30, 120, 600];
 
 let running = true;
 let inFlight = 0;
+// Idle state: while nothing is happening the worker leaves the database alone
+// (see lib/wake.js). Starts active, so jobs left by a previous run are found.
+let lastActivity = Date.now();
+let lastPoll = 0;
+let nextJobAt = null;
+let lastReap = 0;
+let lastSweep = 0;
 
 function log(level, message, fields = {}) {
   // One JSON object per line: greppable locally, and parsed as structured
@@ -239,7 +249,7 @@ async function reapStale() {
 
 async function tick() {
   const capacity = CONCURRENCY - inFlight;
-  if (capacity <= 0) return;
+  if (capacity <= 0) return 0;
 
   const jobs = await claim(capacity);
 
@@ -260,29 +270,51 @@ async function tick() {
       .finally(() => {
         clearInterval(heartbeat);
         inFlight--;
+        // The next stage was just queued; stay awake to pick it up.
+        lastActivity = Date.now();
       });
+  }
+  return jobs.length;
+}
+
+/** One pass of the loop: query the database only when there's a reason to. */
+async function step() {
+  const now = Date.now();
+  lastActivity = Math.max(lastActivity, lastSignal());
+  if (!shouldPoll({ now, lastActivity, lastPoll, inFlight, nextJobAt })) return;
+
+  lastPoll = now;
+  nextJobAt = null;
+  if ((await tick()) > 0) lastActivity = Date.now();
+
+  if (now - lastReap >= REAP_INTERVAL_MS) {
+    lastReap = now;
+    await reapStale();
+  }
+  if (now - lastSweep >= SWEEP_INTERVAL_MS) {
+    lastSweep = now;
+    const deleted = await sweepOldSources(prisma);
+    if (deleted) log("info", "cleanup.swept", { deleted });
+  }
+
+  // About to go idle: remember when the next delayed retry is due.
+  if (inFlight === 0 && Date.now() - lastActivity >= ACTIVE_WINDOW_MS - 2 * POLL_INTERVAL_MS) {
+    const next = await prisma.job.findFirst({
+      where: { status: "QUEUED" },
+      orderBy: { runAfter: "asc" },
+      select: { runAfter: true },
+    });
+    nextJobAt = next ? next.runAfter.getTime() : null;
   }
 }
 
 async function main() {
   log("info", "worker.start", { concurrency: CONCURRENCY });
 
-  const reaper = setInterval(() => reapStale().catch((e) => log("error", "reap.failed", { error: e.message })), REAP_INTERVAL_MS);
-
-  // Hourly: delete originals past the retry window, so the disk doesn't fill.
-  const sweep = () =>
-    sweepOldSources(prisma)
-      .then((deleted) => deleted && log("info", "cleanup.swept", { deleted }))
-      .catch((e) => log("error", "cleanup.sweep_failed", { error: e.message }));
-  sweep();
-  const sweeper = setInterval(sweep, 60 * 60 * 1000);
-
   const shutdown = async (signal) => {
     if (!running) return;
     running = false;
     log("info", "worker.shutdown", { signal, inFlight });
-    clearInterval(reaper);
-    clearInterval(sweeper);
 
     // Let in-flight jobs finish rather than orphaning them for the reaper.
     const deadline = Date.now() + 30_000;
@@ -298,7 +330,7 @@ async function main() {
 
   while (running) {
     try {
-      await tick();
+      await step();
     } catch (error) {
       log("error", "tick.failed", { error: error.message });
     }

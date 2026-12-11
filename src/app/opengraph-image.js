@@ -30,7 +30,7 @@ export default async function Image() {
             1 long video. 10 viral clips. Captions included.
           </div>
           <div style={{ fontSize: 28, color: "#8a8f98", marginTop: 28 }}>
-            Paste a YouTube link. Get vertical clips for TikTok, Shorts, and Reels.
+            Upload a video. Get vertical clips for TikTok, Shorts, and Reels.
           </div>
           <div style={{ display: "flex", marginTop: 40, fontSize: 24, color: "#0a0a0a", background: "#ffffff", borderRadius: 999, padding: "12px 26px", alignSelf: "flex-start", fontWeight: 600 }}>
             useclipcore.com

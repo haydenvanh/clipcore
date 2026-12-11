@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Brand from "@/components/site/Brand";
+import Avatar from "@/components/site/Avatar";
 import SignOutButton from "@/components/auth/SignOutButton";
 import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -36,11 +37,7 @@ export default async function AppNav() {
             ) : (
               <span className="rounded-full border border-divider px-2.5 py-1 text-xs font-medium text-primary-text">{plan.name}</span>
             )}
-            {user.image && (
-              // Google avatar; a plain <img> avoids configuring remote image domains.
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={user.image} alt="" width={28} height={28} referrerPolicy="no-referrer" className="h-7 w-7 rounded-full" />
-            )}
+            <Avatar image={user.image} name={user.email} />
             <span className="hidden lg:block truncate text-sm text-secondary-text max-w-[14rem]">{user.email}</span>
             <SignOutButton />
           </div>

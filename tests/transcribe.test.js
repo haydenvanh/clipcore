@@ -133,7 +133,7 @@ describe("classifyDownloadError — YouTube blocking the server", () => {
       new Error("yt-dlp exited 1: ERROR: [youtube] jNQXAC9IVRw: Sign in to confirm you’re not a bot. Use --cookies-from-browser")
     );
     expect(error.permanent).toBe(true);
-    expect(error.message).toMatch(/YouTube is temporarily blocking/);
+    expect(error.message).toMatch(/Upload the video file instead/);
   });
 
   it("still reports age-restricted videos as such", async () => {
