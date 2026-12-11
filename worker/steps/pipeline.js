@@ -12,6 +12,7 @@ import {
 import { transcribeLocally, localTranscriptionProblem, LOCAL_MODEL_NAME } from "../lib/transcribe-local.js";
 import { analyzeTranscript } from "../lib/analyze.js";
 import { selectMomentsLocally } from "../lib/select-local.js";
+import { filterByLooks } from "../lib/visual.js";
 import { buildAss } from "../lib/captions.js";
 import { PermanentError, classifyDownloadError } from "../lib/errors.js";
 // Shared with the web app; plain JS with relative imports only.
@@ -294,10 +295,28 @@ export async function analyze({ videoId, targetCount = 10 }) {
   await prisma.video.update({ where: { id: videoId }, data: { status: "ANALYZING" } });
 
   const words = Array.isArray(video.transcript.words) ? video.transcript.words : [];
-  const options = { videoDuration: video.durationSec ?? 0, targetCount };
-  const moments = process.env.ANTHROPIC_API_KEY
+  // Twice what's needed, so moments with nothing to look at can be replaced.
+  const options = { videoDuration: video.durationSec ?? 0, targetCount: targetCount * 2 };
+  let moments = process.env.ANTHROPIC_API_KEY
     ? await analyzeTranscript(words, options)
     : selectMomentsLocally(words, options);
+
+  let rejectedForLooks = 0;
+  if (moments.length > 0 && video.storageKey && !video.sourceDeletedAt) {
+    try {
+      await withTempDir("looks", async (dir) => {
+        const sourcePath = path.join(dir, "source.mp4");
+        await storage.download(video.storageKey, sourcePath);
+        const result = await filterByLooks(sourcePath, moments, { dir, count: targetCount });
+        moments = result.moments;
+        rejectedForLooks = result.rejected;
+      });
+    } catch (error) {
+      // Nice to have: never lose a video over it.
+      console.error(JSON.stringify({ level: "warn", message: "looks.failed", videoId, error: error.message }));
+    }
+  }
+  moments = moments.slice(0, targetCount);
 
   if (moments.length === 0) {
     throw new PermanentError("No clip-worthy moments were found in this video.");
@@ -331,7 +350,7 @@ export async function analyze({ videoId, targetCount = 10 }) {
 
   await prisma.video.update({ where: { id: videoId }, data: { status: "RENDERING" } });
 
-  return { videoId, clipIds: clips.map((c) => c.id) };
+  return { videoId, clipIds: clips.map((c) => c.id), rejectedForLooks };
 }
 
 /** Step 4+5 — cut, reframe, and burn captions for one render. */
